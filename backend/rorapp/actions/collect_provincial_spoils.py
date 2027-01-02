@@ -18,6 +18,7 @@ def _governors_yet_to_collect(
             for s in game_state.senators
             if s.id in provinces
             and s.faction_id == faction_id
+            and not s.rebel
             and not s.has_status_item(Senator.StatusItem.COLLECTED_SPOILS)
         ],
         key=lambda pair: pair[0].family_name,
