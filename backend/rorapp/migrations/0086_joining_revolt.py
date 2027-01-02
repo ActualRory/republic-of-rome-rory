@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('rorapp', '0084_interrupted_motion'),
+        ('rorapp', '0085_capitalize_titles_and_status_items'),
     ]
 
     operations = [
