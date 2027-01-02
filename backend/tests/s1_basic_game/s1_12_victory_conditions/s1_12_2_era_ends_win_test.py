@@ -113,7 +113,7 @@ def test_era_ends_vote_tie_break_excludes_senators_outside_rome(basic_game: Game
     # Assert
     logs = Log.objects.filter(game=basic_game)
     assert any(
-        log.text == f"The era has ended! {faction1.display_name} wins with 10 influence."
+        log.text == f"The era has ended! {faction1.display_name} wins with 10 Influence."
         for log in logs
     )
 
@@ -133,3 +133,28 @@ def test_era_ends_win_triggered_after_putting_rome_in_order(basic_game: Game):
     # Assert
     game.refresh_from_db()
     assert game.finished_on is not None
+
+
+@pytest.mark.django_db
+def test_era_ends_win_excludes_the_influence_of_rebels(basic_game: Game):
+    # Arrange
+    rebel_faction: Faction = basic_game.factions.get(position=1)
+    loyal_faction: Faction = basic_game.factions.get(position=2)
+    Senator.objects.filter(game=basic_game).update(influence=1)
+    Senator.objects.filter(game=basic_game, faction=loyal_faction).update(influence=5)
+    rebel = Senator.objects.filter(game=basic_game, faction=rebel_faction).first()
+    assert rebel is not None
+    rebel.influence = 50
+    rebel.rebel = True
+    rebel.location = "Italia"
+    rebel.save()
+    _setup_era_ends_resolution(basic_game)
+
+    # Act
+    tick(basic_game.id)
+
+    # Assert
+    assert Log.objects.filter(
+        game=basic_game,
+        text__startswith=f"The era has ended! {loyal_faction.display_name} wins",
+    ).exists()

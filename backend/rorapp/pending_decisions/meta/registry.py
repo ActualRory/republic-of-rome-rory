@@ -49,6 +49,7 @@ pending_decision_registry: List[Type[PendingDecisionBase]] = [
     # Combat phase (PRIORITY 50) — land battle before preferred attacker
     DecideLandBattlePendingDecision,
     SelectPreferredAttackerPendingDecision,
+    ChooseWarToAttackPendingDecision,
     # Revenue phase (PRIORITY 50)
     ReleaseRebelLegionsPendingDecision,
     DisbandReleasedLegionsPendingDecision,
@@ -60,5 +61,6 @@ pending_decision_registry: List[Type[PendingDecisionBase]] = [
     FinishCardTradingPendingDecision,
     DiscardFactionCardsPendingDecision,
     DecideWhetherToRevoltPendingDecision,
+    DecideWhoJoinsRevoltPendingDecision,
     LayDownCommandPendingDecision,
 ]

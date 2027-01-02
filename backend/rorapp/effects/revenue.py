@@ -43,7 +43,7 @@ class RevenueEffect(EffectBase):
         game.state_treasury -= legions_cost
         if legions_cost > 0:
             debits_descriptions.append(
-                f"{legions_cost}T on maintaining {pluralize(legions_count, 'legion')}"
+                f"{legions_cost}T on maintaining {pluralize(legions_count, 'Legion')}"
             )
 
         fleets_count = game.fleets.filter(destroyed=False).count()
@@ -51,7 +51,7 @@ class RevenueEffect(EffectBase):
         game.state_treasury -= fleets_cost
         if fleets_cost > 0:
             debits_descriptions.append(
-                f"{fleets_cost}T on maintaining {pluralize(fleets_count, 'fleet')}"
+                f"{fleets_cost}T on maintaining {pluralize(fleets_count, 'Fleet')}"
             )
 
         land_bill_1_count = game.count_effect(GameEffect.LAND_BILL_1)
@@ -63,7 +63,7 @@ class RevenueEffect(EffectBase):
         if land_bill_cost > 0:
             game.state_treasury -= land_bill_cost
             debits_descriptions.append(
-                f"{land_bill_cost}T on {pluralize(land_bill_1_count + land_bill_2_count + land_bill_3_count, 'land bill')}"
+                f"{land_bill_cost}T on {pluralize(land_bill_1_count + land_bill_2_count + land_bill_3_count, 'Land Bill')}"
             )
             if land_bill_1_count > 0:
                 game.remove_effect(GameEffect.LAND_BILL_1)
@@ -74,13 +74,13 @@ class RevenueEffect(EffectBase):
         state_text += "."
         Log.create_object(game_id=game.id, text=state_text)
 
-        # Governors collect taxes for the State (1.06.51)
+        # Loyal governors collect taxes for the State (1.06.51)
         province_data = load_provinces()
         evil_omens_level = game.count_effect(GameEffect.EVIL_OMENS)
         total_taxes = 0
         tax_details = []
         for province in Province.objects.filter(
-            game=game_id, governor__isnull=False
+            game=game_id, governor__isnull=False, governor__rebel=False
         ).order_by("name"):
             side = "developed" if province.developed else "undeveloped"
             taxes = (
@@ -107,7 +107,7 @@ class RevenueEffect(EffectBase):
             game.remove_effect(GameEffect.ALLIED_ENTHUSIASM)
             Log.create_object(
                 game_id=game.id,
-                text=f"The State received an additional {enthusiasm_bonus}T due to {'extreme ' if allied_enthusiasm_level >= 2 else ''}allied enthusiasm.",
+                text=f"The State received an additional {enthusiasm_bonus}T due to {'Extreme ' if allied_enthusiasm_level >= 2 else ''}Allied Enthusiasm.",
             )
 
         # Senators earn personal revenue

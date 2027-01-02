@@ -5,6 +5,7 @@ from .attempt_persuasion import AttemptPersuasionPendingDecision
 from .attract_knight import AttractKnightPendingDecision
 from .bid_for_initiative import BidForInitiativePendingDecision
 from .call_faction_to_vote import CallFactionToVotePendingDecision
+from .choose_war_to_attack import ChooseWarToAttackPendingDecision
 from .cast_vote import CastVotePendingDecision
 from .close_governor_elections import CloseGovernorElectionsPendingDecision
 from .close_prosecutions import CloseProsecutionsPendingDecision
@@ -13,6 +14,7 @@ from .continue_persuasion import ContinuePersuasionPendingDecision
 from .counter_bribe import CounterBribePendingDecision
 from .decide_land_battle import DecideLandBattlePendingDecision
 from .decide_whether_to_revolt import DecideWhetherToRevoltPendingDecision
+from .decide_who_joins_revolt import DecideWhoJoinsRevoltPendingDecision
 from .disband_released_legions import DisbandReleasedLegionsPendingDecision
 from .discard_faction_cards import DiscardFactionCardsPendingDecision
 from .finish_card_trading import FinishCardTradingPendingDecision

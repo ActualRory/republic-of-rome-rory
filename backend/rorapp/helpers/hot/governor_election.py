@@ -4,7 +4,7 @@ from rorapp.helpers.hot.active_motion import senator_is_named_in_active_motion
 from rorapp.helpers.hot.hrao import MAJOR_OFFICES
 from rorapp.models import Measure, Motion, Province, Senator
 
-PROPOSAL_PREFIX = "Elect governor of "
+PROPOSAL_PREFIX = "Elect Governor of "
 
 
 def format_governor_proposal(province: Province, senator: Senator) -> str:
@@ -70,7 +70,9 @@ def recallable_provinces(provinces: Sequence[Province]) -> List[Province]:
         [
             province
             for province in provinces
-            if province.governor_id is not None and not province.recently_elected
+            if province.governor
+            and not province.governor.rebel
+            and not province.recently_elected
         ],
         key=lambda province: province.name,
     )

@@ -26,21 +26,22 @@ def get_card_display_name(card: str) -> str:
     if card.startswith("concession:"):
         value = card[len("concession:"):]
         concession = next((c for c in Concession if c.value == value), None)
-        return concession.value.title() if concession else value
+        return concession.display_name if concession else value
     return card
 
 
 def describe_faction_cards(cards: List[str]) -> str:
-    """List cards for a log, e.g. "2 tribunes and the mining concession"."""
+    """List cards for a log, e.g. "2 Tribunes and the Mining Concession"."""
     descriptions = []
     for card, count in Counter(cards).items():
         if card.startswith("statesman:"):
             descriptions.append(get_card_display_name(card))
         elif card.startswith("concession:"):
-            descriptions.append(f"the {card[len('concession:'):]} concession")
+            descriptions.append(f"the {get_card_display_name(card)} Concession")
         else:
-            noun = card if card in _CARDS_NAMED_AFTER_PEOPLE else f"{card} card"
-            article = "an" if noun[0] in "aeiou" else "a"
+            name = card.title()
+            noun = name if card in _CARDS_NAMED_AFTER_PEOPLE else f"{name} card"
+            article = "an" if noun[0] in "AEIOU" else "a"
             descriptions.append(
                 f"{article} {noun}" if count == 1 else pluralize(count, noun)
             )

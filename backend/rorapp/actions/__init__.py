@@ -3,6 +3,7 @@ from .accept_consent import AcceptConsentAction
 from .advanced_vote import AdvancedVoteAction
 from .appoint_dictator import AppointDictatorAction
 from .change_appointed_dictator import ChangeAppointedDictatorAction
+from .attack_war import AttackWarAction
 from .attempt_assassination import AttemptAssassinationAction
 from .attempt_persuasion import AttemptPersuasionAction
 from .attract_knight import AttractKnightAction
@@ -25,6 +26,7 @@ from .give_speech import GiveSpeechAction
 from .halt_after_naval_victory import HaltAfterNavalVictoryAction
 from .initiative_auction_bid import InitiativeAuctionBidAction
 from .initiative_auction_pay import InitiativeAuctionPayAction
+from .join_revolt import JoinRevoltAction
 from .lay_down_command import LayDownCommandAction
 from .lose_1_influence import Lose1Influence
 from .disband_released_legions import DisbandReleasedLegionsAction
@@ -41,6 +43,7 @@ from .ready_redistribution import ReadyRedistributionAction
 from .ready_card_trading import ReadyCardTradingAction
 from .ready_not_redistribution import ReadyNotRedistributionAction
 from .ready_not_card_trading import ReadyNotCardTradingAction
+from .recall_veterans import RecallVeteransAction
 from .redistribute_talents import RedistributeTalentsAction
 from .refuse_consent import RefuseConsentAction
 from .request_consent import RequestConsentAction
@@ -68,6 +71,7 @@ from .step_down_as_presiding_magistrate import StepDownAsPresidingMagistrateActi
 from .submit_motion import SubmitMotionAction
 from .sway_the_legions import SwayTheLegionsAction
 from .trade_card import TradeCardAction
+from .transfer_rebel_talents import TransferRebelTalentsAction
 from .transfer_talents import TransferTalentsAction
 from .veto_with_tribune import VetoWithTribuneAction
 from .vote_nay import VoteNayAction

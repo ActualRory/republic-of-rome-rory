@@ -2,15 +2,14 @@ from typing import Callable
 
 import pytest
 from rorapp.actions.declare_revolt import DeclareRevoltAction
+from rorapp.actions.join_revolt import JoinRevoltAction
+from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.revolt_declaration_next import RevoltDeclarationNextEffect
 from rorapp.effects.revolution_phase_end import RevolutionPhaseEndEffect
 from rorapp.engine import execute_action, submit_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, Faction, Fleet, Game, Log, Senator, War
-
-pytestmark = pytest.mark.usefixtures("civil_war_flag")
 
 
 def _declare(campaign: Campaign, resolver: FakeRandomResolver) -> None:
@@ -93,15 +92,14 @@ def test_revolt_strength_adds_the_full_military_rating_to_a_large_army(
 
 @pytest.mark.django_db
 def test_rebel_marches_on_rome(
-    land_victor: Campaign, resolver: FakeRandomResolver
+    land_victor: Campaign, declare_and_end_phase: Callable[[Campaign], None]
 ):
     # Arrange
     commander = land_victor.commander
     assert commander is not None
 
     # Act
-    _declare(land_victor, resolver)
-    tick(land_victor.game.id, resolver)
+    declare_and_end_phase(land_victor)
 
     # Assert
     commander.refresh_from_db()
@@ -111,14 +109,14 @@ def test_rebel_marches_on_rome(
 
 @pytest.mark.django_db
 def test_fleets_return_to_the_reserve(
-    add_land_victor: Callable[..., Campaign], resolver: FakeRandomResolver
+    add_land_victor: Callable[..., Campaign],
+    declare_and_end_phase: Callable[[Campaign], None],
 ):
     # Arrange
     campaign = add_land_victor("Cornelius", [1, 2, 3], fleet_numbers=[1, 2])
 
     # Act
-    _declare(campaign, resolver)
-    tick(campaign.game.id, resolver)
+    declare_and_end_phase(campaign)
 
     # Assert
     assert Fleet.objects.filter(game=campaign.game, campaign__isnull=False, destroyed=False).count() == 0
@@ -127,14 +125,14 @@ def test_fleets_return_to_the_reserve(
 
 @pytest.mark.django_db
 def test_master_of_horse_returns_to_rome_and_keeps_his_office(
-    add_land_victor: Callable[..., Campaign], resolver: FakeRandomResolver
+    add_land_victor: Callable[..., Campaign],
+    declare_and_end_phase: Callable[[Campaign], None],
 ):
     # Arrange
     campaign = add_land_victor("Cornelius", [1, 2, 3], master_of_horse_name="Fabius")
 
     # Act
-    _declare(campaign, resolver)
-    tick(campaign.game.id, resolver)
+    declare_and_end_phase(campaign)
 
     # Assert
     master_of_horse = Senator.objects.get(game=campaign.game, family_name="Fabius")
@@ -150,7 +148,8 @@ def test_master_of_horse_returns_to_rome_and_keeps_his_office(
 
 @pytest.mark.django_db
 def test_returning_master_of_horse_takes_the_hrao(
-    add_land_victor: Callable[..., Campaign], resolver: FakeRandomResolver
+    add_land_victor: Callable[..., Campaign],
+    declare_and_end_phase: Callable[[Campaign], None],
 ):
     # Arrange
     campaign = add_land_victor("Cornelius", [1, 2, 3], master_of_horse_name="Fabius")
@@ -159,8 +158,7 @@ def test_returning_master_of_horse_takes_the_hrao(
     hrao.save()
 
     # Act
-    _declare(campaign, resolver)
-    tick(campaign.game.id, resolver)
+    declare_and_end_phase(campaign)
 
     # Assert
     master_of_horse = Senator.objects.get(game=campaign.game, family_name="Fabius")
@@ -182,7 +180,7 @@ def test_declaration_is_logged(
     # Assert
     assert Log.objects.filter(
         game=game,
-        text="Cornelius declared himself in revolt with 5 legions (I–V).",
+        text="Cornelius declared himself in revolt with 5 Legions (I–V).",
     ).exists()
 
 
@@ -232,13 +230,13 @@ def test_displaced_rebel_takes_his_whole_force_home(
     assert Log.objects.filter(
         game=weaker.game,
         text="Cornelius and Fabius returned to Rome. "
-        "5 legions (I–V) and 2 fleets (I and II) returned to the reserve forces.",
+        "5 Legions (I–V) and 2 Fleets (I and II) returned to the reserve forces.",
     ).exists()
 
 
 @pytest.mark.django_db
 def test_rebel_loses_his_offices_once_the_declarations_end(
-    land_victor: Campaign, resolver: FakeRandomResolver
+    land_victor: Campaign, declare_and_end_phase: Callable[[Campaign], None]
 ):
     # Arrange
     commander = land_victor.commander
@@ -248,8 +246,7 @@ def test_rebel_loses_his_offices_once_the_declarations_end(
     commander.save()
 
     # Act
-    _declare(land_victor, resolver)
-    tick(land_victor.game.id, resolver)
+    declare_and_end_phase(land_victor)
 
     # Assert
     commander.refresh_from_db()
@@ -259,7 +256,9 @@ def test_rebel_loses_his_offices_once_the_declarations_end(
 
 @pytest.mark.django_db
 def test_displaced_rebel_keeps_his_offices(
-    add_land_victor: Callable[..., Campaign], resolver: FakeRandomResolver
+    add_land_victor: Callable[..., Campaign],
+    resolver: FakeRandomResolver,
+    declare_and_end_phase: Callable[[Campaign], None],
 ):
     # Arrange
     weaker = add_land_victor("Cornelius", [1, 2, 3, 4, 5])
@@ -271,8 +270,7 @@ def test_displaced_rebel_keeps_his_offices(
     _declare(weaker, resolver)
 
     # Act
-    _declare(stronger, resolver)
-    tick(weaker.game.id, resolver)
+    declare_and_end_phase(stronger)
 
     # Assert
     displaced.refresh_from_db()
@@ -319,6 +317,7 @@ def test_declaration_order_starts_with_the_hraos_faction(
     first = add_land_victor("Manlius", [1, 2, 3])
     later = add_land_victor("Cornelius", [4, 5, 6])
     hrao = Senator.objects.get(game=later.game, family_name="Claudius")
+    hrao.add_title(Senator.Title.ROME_CONSUL)
     hrao.add_title(Senator.Title.HRAO)
     hrao.save()
 
@@ -332,43 +331,28 @@ def test_declaration_order_starts_with_the_hraos_faction(
 
 
 @pytest.mark.django_db
-def test_declaration_is_not_offered_with_the_flag_off(
-    land_victor: Campaign, settings
+def test_declaration_order_ranks_senators_as_if_they_were_all_in_rome(
+    add_land_victor: Callable[..., Campaign], resolver: FakeRandomResolver
 ):
     # Arrange
-    game = land_victor.game
-    game.sub_phase = Game.SubPhase.REVOLT_DECLARATION
-    game.save()
-    commander = land_victor.commander
-    assert commander is not None and commander.faction is not None
-    commander.faction.add_status_item(FactionStatusItem.AWAITING_DECISION)
-    commander.faction.save()
-    settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, "civil_war": False}
+    dictator = add_land_victor("Manlius", [1, 2, 3])
+    later = add_land_victor("Cornelius", [4, 5, 6])
+    commander = dictator.commander
+    assert commander is not None
+    commander.add_title(Senator.Title.DICTATOR)
+    commander.save()
+    hrao = Senator.objects.get(game=later.game, family_name="Fabius")
+    hrao.add_title(Senator.Title.ROME_CONSUL)
+    hrao.add_title(Senator.Title.HRAO)
+    hrao.save()
 
     # Act
-    faction = DeclareRevoltAction.is_allowed(
-        GameStateSnapshot(game.id), commander.faction.id
-    )
+    dictator_offered = _declaration_offered(dictator, resolver)
+    later_offered = _declaration_offered(later, resolver)
 
     # Assert
-    assert faction is None
-
-
-@pytest.mark.django_db
-def test_no_faction_is_asked_to_decide_with_the_flag_off(
-    land_victor: Campaign, settings
-):
-    # Arrange
-    game = land_victor.game
-    game.sub_phase = Game.SubPhase.REVOLT_DECLARATION
-    game.save()
-    settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, "civil_war": False}
-
-    # Act
-    valid = RevoltDeclarationNextEffect.validate(GameStateSnapshot(game.id))
-
-    # Assert
-    assert valid == False
+    assert dictator_offered == True
+    assert later_offered == False
 
 
 @pytest.mark.django_db
@@ -385,7 +369,19 @@ def test_revolution_ends_once_every_victor_has_decided(
     tick(game.id, resolver)
     manlius = loyal.commander
     assert manlius is not None and manlius.faction is not None
-    submit_action(game.id, manlius.faction.id, "Lay down command", {}, resolver)
+    LayDownCommandAction.execute(
+        game.id, manlius.faction.id, GameStateSnapshot(game.id), {}, resolver
+    )
+    tick(game.id, resolver)
+    assert rebel.commander is not None and rebel.commander.faction_id is not None
+    JoinRevoltAction.execute(
+        game.id,
+        rebel.commander.faction_id,
+        GameStateSnapshot(game.id),
+        {"Senators": []},
+        resolver,
+    )
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

@@ -8,8 +8,7 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.game_data import get_senator_codes
 from rorapp.helpers.cold.kill_senator import CauseOfDeath, kill_senators
-from rorapp.helpers.cold.rebel_victory import describe_rebel_outcome, get_primary_rebel
-from rorapp.helpers.hot.text import format_list
+from rorapp.helpers.cold.rebel_victory import get_primary_rebel, resolve_rebel_victory
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
@@ -83,7 +82,7 @@ def _get_bridge(dice_result: int, unrest_change: int, popularity: int) -> str:
         if popularity <= -5:
             return " Even so, the senator was held in deep contempt by the people."
         if popularity >= 5:
-            return " Even so, the mood in Rome was beyond even his influence."
+            return " Even so, the mood in Rome was beyond even his Influence."
         return " Even so, Rome was in no mood to listen."
     if bad_speech and unrest_change <= 0:
         return (
@@ -97,10 +96,10 @@ def _get_reaction(unrest_change: int, actual_unrest_change: int) -> str:
         return " The crowd offered little reaction either way."
     prefix = _get_reaction_prefix(unrest_change)
     if unrest_change > 0:
-        return f" {prefix}, causing unrest to increase by {actual_unrest_change}."
+        return f" {prefix}, causing Unrest to increase by {actual_unrest_change}."
     if actual_unrest_change == 0:
         return f" {prefix} and the mood in Rome remained content."
-    return f" {prefix}, causing unrest to decrease by {-actual_unrest_change}."
+    return f" {prefix}, causing Unrest to decrease by {-actual_unrest_change}."
 
 
 class GiveSpeechAction(ActionBase):
@@ -169,7 +168,7 @@ class GiveSpeechAction(ActionBase):
         adjective = _get_adjective(dice_result)
 
         if unrest_change is None:
-            message = f"Game over! {hrao.display_name} gave {adjective} State of the Republic speech."
+            message = f"{hrao.display_name} gave {adjective} State of the Republic speech."
             message += _get_bridge(dice_result, 1, hrao.popularity)
             message += (
                 " The people revolted, overthrowing the senatorial government, and"
@@ -177,10 +176,11 @@ class GiveSpeechAction(ActionBase):
             rebel = get_primary_rebel(game_id)
             if rebel:
                 message += f" {rebel.display_name} seized power"
-                message += describe_rebel_outcome(rebel)
-            else:
-                message += " the Republic collapsed."
-            Log.create_object(game_id, message)
+                resolve_rebel_victory(game, rebel, message, coup=False)
+                return ExecutionResult(True)
+            Log.create_object(
+                game_id, f"Game over! {message} the Republic collapsed."
+            )
             game.finished_on = now()
             game.save()
             return ExecutionResult(True)
@@ -200,9 +200,9 @@ class GiveSpeechAction(ActionBase):
             game.add_effect(GameEffect.MANPOWER_SHORTAGE)
             total_manpower_shortage = game.count_effect(GameEffect.MANPOWER_SHORTAGE)
             if total_manpower_shortage == 1:
-                message += " There will be a manpower shortage."
+                message += " There will be a Manpower Shortage."
             else:
-                message += " The manpower shortage intensified."
+                message += " The Manpower Shortage intensified."
 
         # Mob
         mob_victims: List[Senator] = []

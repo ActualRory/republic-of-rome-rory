@@ -7,10 +7,12 @@ from django.db.models import Max
 from rorapp.classes.concession import Concession
 from rorapp.helpers.cold.elect_governor import clear_governorship
 from rorapp.helpers.cold.fail_revolt import fail_revolt
+from rorapp.helpers.hot.campaign_properties import is_rebel_army
 from rorapp.helpers.hot.game_data import get_senator_codes, load_senators
 from rorapp.helpers.hot.senator_properties import get_display_name_with_faction
 from rorapp.helpers.cold.hrao import rank_key, set_hrao
 from rorapp.helpers.hot.text import format_list, to_sentence_case
+from rorapp.helpers.cold.revolt_strength import update_revolt_strength
 from rorapp.models import (
     Campaign,
     Fleet,
@@ -32,6 +34,7 @@ class CauseOfDeath(Enum):
     EXECUTION = "execution"
     ACCOMPLICE = "accomplice"
     CAPTIVITY = "captivity"
+    REVOLT = "revolt"
 
 
 def leave_campaigns(senator: Senator) -> None:
@@ -69,6 +72,9 @@ def leave_campaigns(senator: Senator) -> None:
         master_of_horse_campaign: Campaign = master_of_horse_campaigns[0]
         master_of_horse_campaign.master_of_horse = None
         master_of_horse_campaign.save()
+        war = master_of_horse_campaign.war
+        if is_rebel_army(master_of_horse_campaign) and war.primary_rebel_id:
+            update_revolt_strength(war)
 
 
 def kill_senators(
@@ -81,6 +87,12 @@ def kill_senators(
         senator.refresh_from_db()
         if senator.alive:
             kill_senator(senator, cause_of_death)
+
+
+def kill_secondary_rebels(game_id: int) -> None:
+    kill_senators(
+        Senator.objects.filter(game=game_id, rebel=True), CauseOfDeath.REVOLT
+    )
 
 
 def _next_curia_position(game: Game) -> int:
@@ -190,24 +202,26 @@ def kill_senator(
         log_text += " was implicated in the assassination plot and executed."
     elif cause_of_death == CauseOfDeath.CAPTIVITY:
         log_text += " was killed in captivity."
+    elif cause_of_death == CauseOfDeath.REVOLT:
+        log_text += " was killed for joining the revolt."
     else:
         log_text += " died of natural causes."
 
     if was_faction_leader and not deleted:
-        log_text += f" His heir {senator.display_name} replaced him as faction leader."
+        log_text += f" His heir {senator.display_name} replaced him as Faction Leader."
 
     Log.create_object(game.id, log_text)
 
     # Log released concessions
     if released_concessions:
         count = len(released_concessions)
-        concession_names = [concession.value for concession in released_concessions]
+        concession_names = [concession.display_name for concession in released_concessions]
         concession_log = f"The death of {display_name} has made the"
         if count == 1:
-            concession_log += f" {concession_names[0]} concession"
+            concession_log += f" {concession_names[0]} Concession"
         else:
             concession_list = format_list(concession_names)
-            concession_log += f" {concession_list} concessions"
+            concession_log += f" {concession_list} Concessions"
         concession_log += " available."
         Log.create_object(game.id, text=concession_log)
 
@@ -226,6 +240,7 @@ def kill_senator(
 
     # A revolt fails when its Primary Rebel dies, however he dies (1.11.372)
     if revolt:
+        kill_secondary_rebels(game.id)
         fail_revolt(revolt, display_name)
         # Captives are killed if their War is defeated (1.10.71)
         kill_senators(Senator.objects.filter(captor=revolt), CauseOfDeath.CAPTIVITY)

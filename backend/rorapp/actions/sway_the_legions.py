@@ -1,8 +1,7 @@
 from typing import Any, Dict, List, Optional
 
-from django.conf import settings
-
 from rorapp.actions.meta.base import ActionBase, ExecutionResult
+from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.revolt import (
@@ -36,15 +35,13 @@ def _paymasters(
 
 
 class SwayTheLegionsAction(ActionBase):
-    NAME = "Sway the legions"
+    NAME = "Sway the Legions"
     POSITION = 1
 
     @classmethod
     def is_allowed(
         cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
-        if not settings.FEATURE_FLAGS.get("civil_war"):
-            return None
         campaign = declaring_campaign(game_state, faction_id)
         if (
             not campaign
@@ -66,8 +63,9 @@ class SwayTheLegionsAction(ActionBase):
 
         legions = legions_to_sway(snapshot, campaign)
         talents = sum(s.talents for s in _paymasters(snapshot, campaign))
-        chance = round((7 - FOLLOW_TARGET) / 6 * 100)
-        chance_bribed = round((7 - FOLLOW_TARGET + 1) / 6 * 100)
+        target = FOLLOW_TARGET + snapshot.game.count_effect(GameEffect.EVIL_OMENS)
+        chance = round(max(0, 7 - target) / 6 * 100)
+        chance_bribed = round(max(0, 8 - target) / 6 * 100)
         return [
             AvailableAction(
                 game=snapshot.game,
@@ -110,12 +108,12 @@ class SwayTheLegionsAction(ActionBase):
         bribed_ids = [int(i) for i in selection.get("Legions to bribe", [])]
         bribed = [l for l in legions if l.id in bribed_ids]
         if len(bribed) != len(bribed_ids):
-            return ExecutionResult(False, "Invalid legions selected.")
+            return ExecutionResult(False, "Invalid Legions selected.")
 
         paymasters = _paymasters(snapshot, campaign)
         if len(bribed) > sum(s.talents for s in paymasters):
             return ExecutionResult(
-                False, "Not enough talents to bribe that many legions."
+                False, "Not enough Talents to bribe that many Legions."
             )
 
         # Only one talent may be spent on each legion (1.11.31)
@@ -126,9 +124,10 @@ class SwayTheLegionsAction(ActionBase):
             paymaster.save()
             owed -= payment
 
+        evil_omens_level = snapshot.game.count_effect(GameEffect.EVIL_OMENS)
         deserters: List[Legion] = []
         for legion in legions:
-            modifier = 1 if legion in bribed else 0
+            modifier = (1 if legion in bribed else 0) - evil_omens_level
             if random_resolver.roll_dice(1) + modifier < FOLLOW_TARGET:
                 deserters.append(legion)
 
@@ -147,7 +146,7 @@ class SwayTheLegionsAction(ActionBase):
         commander.add_status_item(Senator.StatusItem.SWAYED_LEGIONS)
         commander.save()
 
-        text = f"{commander.display_name} attempted to sway his legions"
+        text = f"{commander.display_name} attempted to sway his Legions"
         if bribed:
             text += f", spending {len(bribed)}T"
         if not deserters:

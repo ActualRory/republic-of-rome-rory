@@ -7,6 +7,7 @@ from rorapp.effects.helpers.cold.declare_revolt import march_on_rome
 from rorapp.helpers.hot.hrao import MAJOR_OFFICES
 from rorapp.helpers.hot.text import format_list, pluralize
 from rorapp.helpers.cold.veteran_desertion import desert_to_primary_rebel
+from rorapp.helpers.hot.secondary_rebels import secondary_rebel_candidates
 from rorapp.models import Campaign, Faction, Game, Log, Senator
 
 
@@ -15,10 +16,17 @@ class RevolutionPhaseEndEffect(EffectBase):
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
+        if game_state.game.phase != Game.Phase.REVOLUTION:
+            return False
+        if game_state.game.sub_phase == Game.SubPhase.JOINING_REVOLT:
+            return not any(
+                f.has_status_item(FactionStatusItem.AWAITING_DECISION)
+                for f in game_state.factions
+            )
         return (
-            game_state.game.phase == Game.Phase.REVOLUTION
-            and game_state.game.sub_phase == Game.SubPhase.REVOLT_DECLARATION
+            game_state.game.sub_phase == Game.SubPhase.REVOLT_DECLARATION
             and not any(is_land_victory(c) for c in game_state.campaigns)
+            and not secondary_rebel_candidates(game_state)
         )
 
     @classmethod
@@ -48,11 +56,11 @@ class RevolutionPhaseEndEffect(EffectBase):
                 forfeited = []
                 released_concessions = senator.get_concessions()
                 if released_concessions:
-                    names = [c.value for c in released_concessions]
-                    noun = "concession" if len(names) == 1 else "concessions"
+                    names = [c.display_name for c in released_concessions]
+                    noun = "Concession" if len(names) == 1 else "Concessions"
                     forfeited.append(f"the {format_list(names)} {noun}")
                 if senator.knights:
-                    forfeited.append(f"his {pluralize(senator.knights, 'knight')}")
+                    forfeited.append(f"his {pluralize(senator.knights, 'Knight')}")
                 if forfeited:
                     Log.create_object(
                         game_id,

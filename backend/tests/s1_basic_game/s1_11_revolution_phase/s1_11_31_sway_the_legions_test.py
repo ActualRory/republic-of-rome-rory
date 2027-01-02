@@ -2,13 +2,11 @@ from typing import Callable
 
 import pytest
 from rorapp.actions.sway_the_legions import SwayTheLegionsAction
-from rorapp.classes.faction_status_item import FactionStatusItem
+from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import submit_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, Game, Legion, Log, Senator
-
-pytestmark = pytest.mark.usefixtures("civil_war_flag")
 
 
 def _sway(campaign: Campaign, resolver: FakeRandomResolver, bribed=()):
@@ -19,7 +17,7 @@ def _sway(campaign: Campaign, resolver: FakeRandomResolver, bribed=()):
     return submit_action(
         game.id,
         commander.faction_id,
-        "Sway the legions",
+        "Sway the Legions",
         {"Legions to bribe": [str(l.id) for l in bribed]},
         resolver,
     )
@@ -40,7 +38,7 @@ def test_legions_rolling_five_or_more_follow_the_commander(
     assert Legion.objects.filter(game=campaign.game, campaign=campaign).count() == 3
     assert Log.objects.filter(
         game=campaign.game,
-        text="Cornelius attempted to sway his legions. All agreed to follow him.",
+        text="Cornelius attempted to sway his Legions. All agreed to follow him.",
     ).exists()
 
 
@@ -84,10 +82,63 @@ def test_a_bribed_legion_follows_on_a_four(
     assert commander.talents == 0
     assert Log.objects.filter(
         game=campaign.game,
-        text="Cornelius attempted to sway his legions, spending 1T. 1 legion (I) "
-        "agreed to follow him while 1 legion (II) refused and returned to the "
+        text="Cornelius attempted to sway his Legions, spending 1T. 1 Legion (I) "
+        "agreed to follow him while 1 Legion (II) refused and returned to the "
         "reserve forces.",
     ).exists()
+
+
+@pytest.mark.django_db
+def test_evil_omens_make_legions_less_likely_to_follow(
+    add_land_victor: Callable[..., Campaign], resolver: FakeRandomResolver
+):
+    # Arrange
+    campaign = add_land_victor("Cornelius", [1, 2, 3])
+    game = campaign.game
+    game.add_effect(GameEffect.EVIL_OMENS)
+    game.save()
+    commander = campaign.commander
+    assert commander is not None
+    commander.talents = 1
+    commander.save()
+    resolver.dice_rolls = [5, 6, 5]
+
+    # Act
+    _sway(campaign, resolver, bribed=Legion.objects.filter(game=game, number=1))
+
+    # Assert
+    remaining = Legion.objects.filter(game=game, campaign=campaign)
+    assert sorted(l.number for l in remaining) == [1, 2]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "omens, chance, chance_bribed", [(0, 33, 50), (1, 17, 33), (3, 0, 0)]
+)
+def test_the_offered_chances_account_for_evil_omens(
+    land_victor: Campaign,
+    resolver: FakeRandomResolver,
+    omens: int,
+    chance: int,
+    chance_bribed: int,
+):
+    # Arrange
+    game = land_victor.game
+    for _ in range(omens):
+        game.add_effect(GameEffect.EVIL_OMENS)
+    game.save()
+    tick(game.id, resolver)
+    commander = land_victor.commander
+    assert commander is not None and commander.faction is not None
+
+    # Act
+    schema = SwayTheLegionsAction.get_schema(
+        GameStateSnapshot(game.id), commander.faction
+    )
+
+    # Assert
+    assert schema[0].context["chance"] == chance
+    assert schema[0].context["chance_bribed"] == chance_bribed
 
 
 @pytest.mark.django_db
@@ -110,8 +161,8 @@ def test_veteran_owing_allegiance_to_the_commander_does_not_roll(
     assert [l.number for l in remaining] == [1]
     assert Log.objects.filter(
         game=campaign.game,
-        text="Cornelius attempted to sway his legions. 1 legion (I) agreed to "
-        "follow him while 1 legion (II) refused and returned to the reserve "
+        text="Cornelius attempted to sway his Legions. 1 Legion (I) agreed to "
+        "follow him while 1 Legion (II) refused and returned to the reserve "
         "forces.",
     ).exists()
 
@@ -135,7 +186,7 @@ def test_veteran_owing_allegiance_elsewhere_must_roll(
     assert Legion.objects.filter(game=campaign.game, campaign=campaign).count() == 0
     assert Log.objects.filter(
         game=campaign.game,
-        text="Cornelius attempted to sway his legions. All refused to follow him and "
+        text="Cornelius attempted to sway his Legions. All refused to follow him and "
         "returned to the reserve forces.",
     ).exists()
 
@@ -261,30 +312,7 @@ def test_refusing_legions_are_logged(
     # Assert
     assert Log.objects.filter(
         game=campaign.game,
-        text="Cornelius attempted to sway his legions. 1 legion (III) agreed to "
-        "follow him while 2 legions (I and II) refused and returned to the "
+        text="Cornelius attempted to sway his Legions. 1 Legion (III) agreed to "
+        "follow him while 2 Legions (I and II) refused and returned to the "
         "reserve forces.",
     ).exists()
-
-
-@pytest.mark.django_db
-def test_swaying_is_not_offered_with_the_flag_off(
-    land_victor: Campaign, settings
-):
-    # Arrange
-    game = land_victor.game
-    game.sub_phase = Game.SubPhase.REVOLT_DECLARATION
-    game.save()
-    commander = land_victor.commander
-    assert commander is not None and commander.faction is not None
-    commander.faction.add_status_item(FactionStatusItem.AWAITING_DECISION)
-    commander.faction.save()
-    settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, "civil_war": False}
-
-    # Act
-    faction = SwayTheLegionsAction.is_allowed(
-        GameStateSnapshot(game.id), commander.faction.id
-    )
-
-    # Assert
-    assert faction is None

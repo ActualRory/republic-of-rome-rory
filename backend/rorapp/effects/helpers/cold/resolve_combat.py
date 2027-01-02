@@ -10,6 +10,7 @@ from rorapp.helpers.hot.game_data import get_senator_codes, load_statesmen
 from rorapp.helpers.cold.hrao import set_hrao
 from rorapp.helpers.cold.kill_senator import (
     CauseOfDeath,
+    kill_secondary_rebels,
     kill_senator,
     kill_senators,
     leave_campaigns,
@@ -197,7 +198,7 @@ def resolve_combat(
         outcome = "disaster" if roll_would_be_disaster else "standoff"
         Log.create_object(
             game_id=game_id,
-            text=f"A statesman's ability prevented a {outcome}.",
+            text=f"A Statesman's ability prevented a {outcome}.",
         )
 
     # Determine losses
@@ -285,27 +286,27 @@ def resolve_combat(
     else:
         log_text += " No"
         if legions:
-            log_text += " legions"
+            log_text += " Legions"
             if fleets:
                 log_text += " or"
         if fleets:
-            log_text += " fleets"
+            log_text += " Fleets"
         log_text += " were"
     log_text += " lost."
     if destroyed_rebel_legions:
         log_text += (
-            f" The rebels lost {unit_list_to_string(destroyed_rebel_legions, [])}."
+            f" The Rebels lost {unit_list_to_string(destroyed_rebel_legions, [])}."
         )
 
     if fabius_saved_legions > 0 or fabius_saved_fleets > 0:
         saved_parts = []
         if fabius_saved_legions > 0:
             saved_parts.append(
-                f"{fabius_saved_legions} {'legion' if fabius_saved_legions == 1 else 'legions'}"
+                f"{fabius_saved_legions} {'Legion' if fabius_saved_legions == 1 else 'Legions'}"
             )
         if fabius_saved_fleets > 0:
             saved_parts.append(
-                f"{fabius_saved_fleets} {'fleet' if fabius_saved_fleets == 1 else 'fleets'}"
+                f"{fabius_saved_fleets} {'Fleet' if fabius_saved_fleets == 1 else 'Fleets'}"
             )
         log_text += f" Fabius' delaying tactics saved {' and '.join(saved_parts)} from destruction."
 
@@ -368,10 +369,16 @@ def resolve_combat(
         master_of_horse_killed = master_of_horse in drawn and master_of_horse != captive
     commander_captured = commander == captive
     rebel_killed = bool(rebel and get_senator_codes(rebel.code)[0] in codes)
+    rebel_master_of_horse = rebel_campaign.master_of_horse if rebel_campaign else None
     if commander_killed:
         kill_senator(commander, CauseOfDeath.BATTLE)
     if master_of_horse and master_of_horse_killed:
         kill_senator(master_of_horse, CauseOfDeath.BATTLE)
+    if (
+        rebel_master_of_horse
+        and get_senator_codes(rebel_master_of_horse.code)[0] in codes
+    ):
+        kill_senator(rebel_master_of_horse, CauseOfDeath.BATTLE)
     if captive:
         captive.captor = war
         captive.save()
@@ -413,16 +420,16 @@ def resolve_combat(
         popularity_change = commander.change_popularity(glory_amount - popularity_loss)
         if result == "victory":
             commander.influence += glory_amount
-            commander_log_text += f"Military glory rewards {commander.display_name} with {glory_amount} influence"
+            commander_log_text += f"Military glory rewards {commander.display_name} with {glory_amount} Influence"
             if popularity_change > 0:
-                commander_log_text += f" and {popularity_change} popularity"
+                commander_log_text += f" and {popularity_change} Popularity"
             commander_log_text += "."
         commander.save()
         if popularity_change < 0:
             if commander_log_text:
                 commander_log_text += " "
             subject = "him" if commander_log_text else commander.display_name
-            commander_log_text += f"Loss of legions caused {subject} to lose {-popularity_change} popularity."
+            commander_log_text += f"Loss of Legions caused {subject} to lose {-popularity_change} Popularity."
         if commander_log_text:
             Log.create_object(game_id=game_id, text=commander_log_text)
 
@@ -451,6 +458,7 @@ def resolve_combat(
             war.status = War.Status.DEFEATED
             war.save(update_fields=["status"])
             kill_senator(rebel, CauseOfDeath.BATTLE)
+            kill_secondary_rebels(game_id)
         # no province awarded for naval-only war
         if not naval_battle:
             award_provinces_for_war(game, war)
@@ -555,7 +563,7 @@ def resolve_combat(
 
             return_log_text = (
                 f"{format_list([s.display_name for s in returning_senators])} "
-                "returned to Rome because no legions were present for the "
+                "returned to Rome because no Legions were present for the "
                 "land battle."
             )
             if surviving_fleets:
@@ -587,8 +595,8 @@ def resolve_combat(
             rebel.save(update_fields=["popularity"])
             Log.create_object(
                 game_id,
-                f"Loss of legions caused {rebel.display_name} to lose "
-                f"{-popularity_change} popularity.",
+                f"Loss of Legions caused {rebel.display_name} to lose "
+                f"{-popularity_change} Popularity.",
             )
         if rebel_killed:
             kill_senator(rebel, CauseOfDeath.BATTLE)

@@ -143,6 +143,25 @@ def test_developed_and_ungoverned_provinces_do_not_roll(
 
 
 @pytest.mark.django_db
+def test_a_rebel_governor_does_not_roll(
+    redistribution_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    province = _create_province(redistribution_game, "Sicilia")
+    governor = _govern(province)
+    governor.rebel = True
+    governor.save()
+    resolver.dice_rolls = [6]
+
+    # Act
+    _end_redistribution(redistribution_game, resolver)
+
+    # Assert
+    province.refresh_from_db()
+    assert not province.developed
+
+
+@pytest.mark.django_db
 def test_nothing_is_logged_when_no_province_is_developed(
     redistribution_game: Game, resolver: FakeRandomResolver
 ):
@@ -166,7 +185,7 @@ def test_nothing_is_logged_when_no_province_is_developed(
             [6, 1],
             "Sardinia et Corsica was developed.",
             [
-                "{first} developed Sardinia et Corsica and gained 3 influence.",
+                "{first} developed Sardinia et Corsica and gained 3 Influence.",
                 "Sicilia was not developed.",
             ],
         ),
@@ -174,8 +193,8 @@ def test_nothing_is_logged_when_no_province_is_developed(
             [6, 6],
             "Sardinia et Corsica and Sicilia were developed.",
             [
-                "{first} developed Sardinia et Corsica and gained 3 influence.",
-                "{second} developed Sicilia and gained 3 influence.",
+                "{first} developed Sardinia et Corsica and gained 3 Influence.",
+                "{second} developed Sicilia and gained 3 Influence.",
             ],
         ),
     ],

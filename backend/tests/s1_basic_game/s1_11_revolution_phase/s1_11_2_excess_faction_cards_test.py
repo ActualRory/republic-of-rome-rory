@@ -142,17 +142,17 @@ def test_only_the_selected_copy_of_a_card_is_discarded(
 @pytest.mark.parametrize(
     "discarded, expected",
     [
-        (["tribune"], "a tribune"),
-        (["tribune", "tribune"], "2 tribunes"),
-        (["assassin"], "an assassin"),
-        (["concession:harbor fees"], "the harbor fees concession"),
+        (["tribune"], "a Tribune"),
+        (["tribune", "tribune"], "2 Tribunes"),
+        (["assassin"], "an Assassin"),
+        (["concession:harbor fees"], "the Harbor Fees Concession"),
         (
             ["blackmail", "statesman:1a"],
-            "a blackmail card and P. Cornelius Scipio Africanus",
+            "a Blackmail card and P. Cornelius Scipio Africanus",
         ),
         (
             ["influence peddling", "seduction", "seduction"],
-            "an influence peddling card and 2 seduction cards",
+            "an Influence Peddling card and 2 Seduction cards",
         ),
     ],
 )

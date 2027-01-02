@@ -15,7 +15,7 @@ _STATESMAN_PREFIX = "statesman:"
 
 
 class PlayStatesmanAction(ActionBase):
-    NAME = "Play statesman"
+    NAME = "Play Statesman"
     POSITION = 0
 
     @classmethod
@@ -119,7 +119,7 @@ class PlayStatesmanAction(ActionBase):
             None,
         )
         if not match:
-            return ExecutionResult(False, "Unknown statesman.")
+            return ExecutionResult(False, "Unknown Statesman.")
         statesman_full_name, statesman_data = match
 
         faction = Faction.objects.get(game=game_id, id=faction_id)
@@ -149,9 +149,14 @@ class PlayStatesmanAction(ActionBase):
             senator.faction = faction
             senator.save()
             # The rebel's Military rating is part of his revolt's strength (1.11.37)
-            revolt = senator.revolts.exclude(status=War.Status.DEFEATED).first()
-            if revolt:
-                update_revolt_strength(revolt)
+            if senator.rebel:
+                update_revolt_strength(
+                    War.objects.get(
+                        game=game_id,
+                        primary_rebel__isnull=False,
+                        status=War.Status.ACTIVE,
+                    )
+                )
             Log.create_object(
                 game_id=game_id,
                 text=f"{outgoing_display_name} of {faction.display_name} became known as {senator.display_name}.",

@@ -39,7 +39,7 @@ class RedistributionDoneEffect(EffectBase):
             senator.remove_status_item(Senator.StatusItem.RETURNED_GOVERNOR)
         Senator.objects.bulk_update(senators, ["status_items"])
 
-        # Governors roll to develop their provinces, with +1 for an honest governor (1.06.4)
+        # Loyal governors roll to develop their provinces, with +1 for an honest governor (1.06.4)
         evil_omens_level = Game.objects.get(id=game_id).count_effect(
             GameEffect.EVIL_OMENS
         )
@@ -48,7 +48,10 @@ class RedistributionDoneEffect(EffectBase):
         development_details = []
         for province in (
             Province.objects.filter(
-                game=game_id, governor__isnull=False, developed=False
+                game=game_id,
+                governor__isnull=False,
+                governor__rebel=False,
+                developed=False,
             )
             .select_related("governor")
             .order_by("name")
@@ -64,7 +67,7 @@ class RedistributionDoneEffect(EffectBase):
             governor.influence += 3
             rewarded.append(governor)
             development_details.append(
-                f"{governor.display_name} developed {province.name} and gained 3 influence."
+                f"{governor.display_name} developed {province.name} and gained 3 Influence."
             )
         Province.objects.bulk_update(developed, ["developed"])
         Senator.objects.bulk_update(rewarded, ["influence"])
@@ -80,7 +83,7 @@ class RedistributionDoneEffect(EffectBase):
         returned = False
         serving = []
         for province in Province.objects.filter(
-            game=game_id, governor__isnull=False
+            game=game_id, governor__isnull=False, governor__rebel=False
         ).select_related("governor").order_by("name"):
             governor = province.governor
             assert governor is not None and province.term is not None
@@ -92,7 +95,7 @@ class RedistributionDoneEffect(EffectBase):
             returned = True
             Log.create_object(
                 game_id,
-                f"{governor.display_name} completed his term as governor of {province.name} and returned to Rome.",
+                f"{governor.display_name} completed his term as Governor of {province.name} and returned to Rome.",
             )
         Province.objects.bulk_update(serving, ["term"])
 

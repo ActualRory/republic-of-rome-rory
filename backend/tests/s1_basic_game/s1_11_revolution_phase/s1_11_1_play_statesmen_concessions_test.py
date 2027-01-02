@@ -67,7 +67,7 @@ def test_concession_played_to_senator_during_revolution(basic_game: Game):
     result = submit_action(
         game.id,
         faction.id,
-        "Play concession",
+        "Play Concession",
         {
             "Senator": str(senator.id),
             "Concession": f"concession:{Concession.MINING.value}",
@@ -81,6 +81,38 @@ def test_concession_played_to_senator_during_revolution(basic_game: Game):
     assert Concession.MINING.value in senator.concessions
     faction.refresh_from_db()
     assert f"concession:{Concession.MINING.value}" not in faction.cards
+
+
+@pytest.mark.django_db
+def test_a_rebel_may_not_be_given_a_concession(basic_game: Game):
+    # Arrange
+    game = basic_game
+    faction: Faction = game.factions.get(position=1)
+    card = f"concession:{Concession.ARMAMENTS.value}"
+    _setup_play_phase(game, faction, [card])
+    rebel = Senator.objects.get(game=game, family_name="Cornelius")
+    rebel.rebel = True
+    rebel.location = "Italia"
+    rebel.save()
+
+    # Act
+    schema = PlayConcessionAction.get_schema(GameStateSnapshot(game.id), faction)
+    result = PlayConcessionAction.execute(
+        game.id,
+        faction.id,
+        GameStateSnapshot(game.id),
+        {"Senator": str(rebel.id), "Concession": card},
+        FakeRandomResolver(),
+    )
+
+    # Assert
+    options = schema[0].field_descriptors[1]["options"]
+    assert options and rebel.id not in [o["id"] for o in options]
+    assert not result.success
+    rebel.refresh_from_db()
+    faction.refresh_from_db()
+    assert rebel.concessions == []
+    assert faction.cards == [card]
 
 
 @pytest.mark.django_db
@@ -144,7 +176,7 @@ def test_play_statesman_upgrades_family_senator(basic_game: Game):
 
     # Act
     result = submit_action(
-        game.id, faction.id, "Play statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
+        game.id, faction.id, "Play Statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
     )
 
     # Assert
@@ -168,7 +200,7 @@ def test_play_statesman_removes_card_from_faction(basic_game: Game):
 
     # Act
     submit_action(
-        game.id, faction.id, "Play statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
+        game.id, faction.id, "Play Statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
     )
 
     # Assert
@@ -205,7 +237,7 @@ def test_play_statesman_independently_when_no_family_senator_exists(basic_game: 
 
     # Act
     result = submit_action(
-        game.id, faction.id, "Play statesman", {"Statesman": "statesman:18a"}, FakeRandomResolver()
+        game.id, faction.id, "Play Statesman", {"Statesman": "statesman:18a"}, FakeRandomResolver()
     )
 
     # Assert
@@ -256,7 +288,7 @@ def test_play_statesman_upgrades_unaligned_family_senator_in_forum(basic_game: G
 
     # Act
     result = submit_action(
-        game.id, faction.id, "Play statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
+        game.id, faction.id, "Play Statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
     )
 
     # Assert
