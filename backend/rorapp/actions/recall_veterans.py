@@ -14,7 +14,7 @@ from rorapp.models import AvailableAction, Faction, Game, Legion, Log, War
 
 
 class RecallVeteransAction(ActionBase):
-    NAME = "Recall veterans"
+    NAME = "Recall Veterans"
     POSITION = 3
     RESERVE = "Reserve forces"
 
@@ -75,12 +75,12 @@ class RecallVeteransAction(ActionBase):
     ) -> ExecutionResult:
         selected = selection.get("Legions")
         if not isinstance(selected, list) or not selected:
-            return ExecutionResult(False, "Select at least one legion.")
+            return ExecutionResult(False, "Select at least one Legion.")
         veterans = {
             str(l.id): l for l in loyal_veterans_in_rebel_army(snapshot, faction_id)
         }
         if any(str(i) not in veterans for i in selected):
-            return ExecutionResult(False, "Invalid legion selected.")
+            return ExecutionResult(False, "Invalid Legion selected.")
 
         destination = selection.get("Destination")
         army = next(
@@ -108,7 +108,7 @@ class RecallVeteransAction(ActionBase):
         target = get_campaign_display_name(army) if army else "the reserve forces"
         Log.create_object(
             game_id,
-            f"{unit_list_to_string(recalled, [])} deserted the rebel army and "
+            f"{unit_list_to_string(recalled, [])} deserted the Rebel army and "
             f"{verb} {target}.",
         )
         return ExecutionResult(True)
