@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('rorapp', '0085_joining_revolt'),
+        ('rorapp', '0086_joining_revolt'),
     ]
 
     operations = [

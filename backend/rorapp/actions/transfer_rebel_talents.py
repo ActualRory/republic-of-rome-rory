@@ -19,7 +19,7 @@ def _free_rebels(game_state: GameStateSnapshot, faction_id: int) -> List[Senator
 
 
 class TransferRebelTalentsAction(ActionBase):
-    NAME = "Transfer rebel talents"
+    NAME = "Transfer Rebel Talents"
     POSITION = 1
 
     @classmethod
@@ -107,10 +107,10 @@ class TransferRebelTalentsAction(ActionBase):
         sender = rebels.get(str(selection.get("Sender")))
         recipient = rebels.get(str(selection.get("Recipient")))
         if not sender or not recipient or sender.id == recipient.id:
-            return ExecutionResult(False, "Select two different rebels.")
+            return ExecutionResult(False, "Select two different Rebels.")
         talents = str(selection.get("Talents"))
         if not talents.isdecimal() or not 1 <= int(talents) <= sender.talents:
-            return ExecutionResult(False, "Invalid number of talents.")
+            return ExecutionResult(False, "Invalid number of Talents.")
 
         sender.talents -= int(talents)
         recipient.talents += int(talents)
