@@ -152,6 +152,24 @@ def test_spoils_are_offered_only_to_the_governors_faction(
 
 
 @pytest.mark.django_db
+def test_a_rebel_governor_cannot_collect_spoils(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    governor = _setup_governor(basic_game)
+    governor.rebel = True
+    governor.save()
+
+    # Act
+    collected = _collect(governor, resolver, 4)
+
+    # Assert
+    governor.refresh_from_db()
+    assert not collected
+    assert governor.talents == 0
+
+
+@pytest.mark.django_db
 def test_an_unaligned_governor_cannot_collect_spoils(
     basic_game: Game, resolver: FakeRandomResolver
 ):
