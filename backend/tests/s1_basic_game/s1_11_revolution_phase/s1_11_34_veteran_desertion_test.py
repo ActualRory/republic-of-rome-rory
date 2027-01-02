@@ -124,7 +124,7 @@ def test_veterans_in_the_reserve_desert_to_the_rebel_they_owe_allegiance(
     # Assert
     assert _legion_numbers(land_victor) == [1, 2, 3, 4, 5, 6, 7]
     assert Log.objects.filter(
-        game=game, text="2 legions (VI and VII) deserted to Cornelius."
+        game=game, text="2 Legions (VI and VII) deserted to Cornelius."
     ).exists()
 
 
@@ -298,7 +298,7 @@ def test_only_a_factions_own_veterans_can_be_recalled(
 
     # Assert
     assert not recalled
-    action = AvailableAction.objects.get(game=game, base_name="Recall veterans")
+    action = AvailableAction.objects.get(game=game, base_name="Recall Veterans")
     assert action.faction == _faction_of(game, "Manlius")
     veteran = Legion.objects.get(game=game, number=6)
     assert [o["value"] for o in action.field_descriptors[0]["options"]] == [veteran.id]
