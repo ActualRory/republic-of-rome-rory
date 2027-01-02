@@ -237,7 +237,7 @@ def test_a_loyal_senators_veterans_can_leave_the_rebel_army_for_the_reserve(
     assert revolt.land_strength == force_strength(5 + 2, rebel.military)
     assert Log.objects.filter(
         game=game,
-        text="1 legion (VI) deserted the rebel army and returned to the reserve forces.",
+        text="1 Legion (VI) deserted the Rebel army and returned to the reserve forces.",
     ).exists()
 
 
