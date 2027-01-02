@@ -19,6 +19,7 @@ action_registry: List[Type[ActionBase]] = [
     CloseGovernorElectionsAction,
     CloseProsecutionsAction,
     CloseSenateAction,
+    CollectProvincialSpoilsAction,
     ContinuePersuasionAction,
     ContributeAction,
     CounterBribeAction,
