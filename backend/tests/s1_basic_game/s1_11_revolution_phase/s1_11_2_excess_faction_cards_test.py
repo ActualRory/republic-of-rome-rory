@@ -67,7 +67,7 @@ def test_only_factions_with_more_than_five_cards_must_discard(
 
 @pytest.mark.django_db
 def test_revolts_are_declared_once_every_faction_has_discarded(
-    land_victor: Campaign, civil_war_flag: None, resolver: FakeRandomResolver
+    land_victor: Campaign, resolver: FakeRandomResolver
 ):
     # Arrange
     game = land_victor.game
@@ -94,7 +94,7 @@ def test_revolts_are_declared_once_every_faction_has_discarded(
 
 @pytest.mark.django_db
 def test_discard_step_passes_when_no_faction_has_excess_cards(
-    land_victor: Campaign, civil_war_flag: None, resolver: FakeRandomResolver
+    land_victor: Campaign, resolver: FakeRandomResolver
 ):
     # Arrange
     game = land_victor.game
